@@ -169,12 +169,16 @@ input::placeholder,textarea::placeholder{color:var(--muted);opacity:.85}
 /* School branding */
 .blogo{height:28px;width:28px;object-fit:contain;border-radius:6px;flex:none}
 #headBan{background:var(--card);border-bottom:1px solid var(--line);padding:0;line-height:0}
+#headBan{margin:12px 14px 0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
 #headBan img{display:block;width:100%;height:auto}
 .apptitle{display:flex;align-items:center;justify-content:center;gap:10px}
 .apptitle.sm{justify-content:flex-start;gap:8px}
 .hlogo{height:48px;width:48px;object-fit:contain;flex:none;border-radius:0;background:none;filter:drop-shadow(0 0 2px rgba(255,255,255,.95)) drop-shadow(0 0 7px rgba(255,255,255,.55))}
 .hlogo.mid{height:38px;width:38px}
 .apptitle.sm .hlogo{height:26px;width:26px}
+main,#headBan{position:relative;z-index:1}
+#bgImg{position:fixed;inset:0;z-index:0;background:center/cover no-repeat;pointer-events:none;opacity:.4}
+input[type=range]{padding:0;border:0;background:none;box-shadow:none;accent-color:var(--teal);height:24px}
 .brow{display:flex;gap:8px;align-items:center;padding:4px 10px}
 .bth{width:44px;height:44px;border:1px dashed var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none;font-size:10px;color:var(--muted);background:var(--field)}
 .bth.wide{width:80px}
@@ -273,7 +277,7 @@ html:root[data-bg="plain"] #barTitle,html:root[data-bg="plain"] h2{text-shadow:n
   .scrim,.scrim.on{display:none!important}
   .side{width:272px;max-width:272px;transform:none!important;visibility:visible!important;z-index:41;border-radius:0;padding:calc(18px + env(safe-area-inset-top,0px)) 12px 16px}
   .side h3{font-size:16px;margin:6px 12px 16px}
-  #headBan{max-width:1120px;margin:14px auto 0;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  #headBan{width:min(696px,calc(100% - 64px));margin:14px auto 0}
   main{max-width:1120px;margin-inline:auto;padding:22px 32px 48px}
   h1{font-size:22px;margin:8px 0 20px}
   h2{margin:28px 0 12px}
@@ -308,6 +312,7 @@ html:root[data-bg="plain"] #barTitle,html:root[data-bg="plain"] h2{text-shadow:n
 </style>
 </head>
 <body>
+<div id="bgImg" aria-hidden="true" hidden></div>
 <div class="sbar" aria-hidden="true"><span id="sbTime">9:41</span><span class="isl"></span><span class="st"><span class="bars"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:11px"></i></span><span class="bat"><i></i></span></span></div>
 <div class="hind" aria-hidden="true"></div>
 <div class="greet" id="greet" role="dialog" aria-modal="true" aria-labelledby="gTitle">
@@ -333,6 +338,11 @@ html:root[data-bg="plain"] #barTitle,html:root[data-bg="plain"] h2{text-shadow:n
   <div class="sidelabel">Appearance</div>
   <div style="padding:2px 12px 6px"><select id="bgSel" onchange="setBg(this.value,true)" aria-label="Background color">
     <option value="nova">Neon Nova (Futuristic)</option><option value="pearl">Pearl Slate</option><option value="ivory">Champagne Ivory</option><option value="navy">Midnight Navy</option><option value="emerald">Emerald Executive</option><option value="burgundy">Royal Burgundy</option><option value="plain">Plain Red &amp; White</option></select></div>
+  <div class="brow"><div class="bth wide"><img id="sbBg" alt="" hidden><span id="sbBgE">Image</span></div>
+    <div class="bact"><button class="btn alt" onclick="$('bgFile').click()"><i data-i="upload"></i>Upload background image</button><button class="btn alt" id="bgDel" onclick="delBg()" hidden><i data-i="trash"></i>Remove</button></div></div>
+  <label class="swl"><span>Image opacity</span><span id="bgOpV">40%</span></label>
+  <div style="padding:0 12px 8px"><input type="range" id="bgOp" min="5" max="100" step="5" value="40" oninput="setBgOp(this.value)" onchange="saveBgOp()" aria-label="Background image opacity" disabled></div>
+  <input id="bgFile" type="file" accept="image/*" hidden>
   <div class="sep"></div>
   <div class="sidelabel">School branding</div>
   <div class="brow"><div class="bth"><img id="sbLogo" alt="" hidden><span id="sbLogoE">Logo</span></div>
@@ -1018,7 +1028,7 @@ function backup(){
   F.forEach(function(k){S.info[k]=$(k).value});
   var st=Object.assign({},S);
   if(S.pdf&&!S.pdf.data&&PDFMEM)st.pdf={name:S.pdf.name,data:PDFMEM};
-  var data=JSON.stringify({app:"hsf2",v:2,saved:new Date().toISOString(),state:st,theme:document.documentElement.getAttribute("data-bg")||"nova",brand:{logo:BR.logo||null,head:BR.head||null,headOn:BR.on!==false}});
+  var data=JSON.stringify({app:"hsf2",v:2,saved:new Date().toISOString(),state:st,theme:document.documentElement.getAttribute("data-bg")||"nova",brand:{logo:BR.logo||null,head:BR.head||null,headOn:BR.on!==false,bg:BR.bg||null,bgOp:BR.bgOp}});
   var fn="HandySF2-backup-"+new Date().toISOString().slice(0,10)+".json";
   if(window.claude&&claude.use){
     claude.use("downloads").then(function(dl){
@@ -1044,6 +1054,8 @@ $("rFile").onchange=function(){
         if(typeof b.logo==="string"&&b.logo.indexOf("data:image")===0){BR.logo=b.logo;saveBrand("logo",b.logo);saveBrand("logoClean",true)}
         if(typeof b.head==="string"&&b.head.indexOf("data:image")===0){BR.head=b.head;saveBrand("head",b.head)}
         if(typeof b.headOn==="boolean"){BR.on=b.headOn;if(DB)idbSet("headOn",BR.on).catch(function(){})}
+        if(typeof b.bg==="string"&&b.bg.indexOf("data:image")===0){BR.bg=b.bg;saveBrand("bgImg",b.bg)}
+        if(typeof b.bgOp==="number"){BR.bgOp=Math.max(5,Math.min(100,b.bgOp));saveBgOp()}
         renderBrand();
       }
       toast("Backup restored");
@@ -1341,7 +1353,7 @@ function renderMatrix(){return;
 
 
 /* School logo and heading image (stored in IndexedDB, resized to stay small) */
-var BR={logo:null,head:null,on:true};
+var BR={logo:null,head:null,on:true,bg:null,bgOp:40};
 function shrinkImg(file,maxW,maxH,type,cb){
   var r=new FileReader();
   r.onload=function(){var im=new Image();im.onload=function(){
@@ -1390,12 +1402,15 @@ function renderBrand(){
   $("logoDel").hidden=!BR.logo;$("headDel").hidden=!BR.head;
   $("headOn").checked=BR.on;$("headOn").disabled=!BR.head;
   var show=!!(BR.head&&BR.on);$("headBan").hidden=!show;if(BR.head)$("headImg").src=BR.head;
+  var bi=$("bgImg");bi.hidden=!BR.bg;bi.style.backgroundImage=BR.bg?"url("+BR.bg+")":"none";bi.style.opacity=BR.bgOp/100;
+  $("sbBg").hidden=!BR.bg;if(BR.bg)$("sbBg").src=BR.bg;$("sbBgE").hidden=!!BR.bg;$("bgDel").hidden=!BR.bg;
+  $("bgOp").disabled=!BR.bg;$("bgOp").value=BR.bgOp;$("bgOpV").textContent=BR.bgOp+"%";
   if(window.syncSticky)syncSticky();
 }
 function loadBrand(){
   if(!DB){renderBrand();return}
-  Promise.all([idbGet("logo"),idbGet("head"),idbGet("headOn"),idbGet("logoClean")]).then(function(v){
-    BR.logo=v[0]||null;BR.head=v[1]||null;BR.on=v[2]!==false;renderBrand();
+  Promise.all([idbGet("logo"),idbGet("head"),idbGet("headOn"),idbGet("logoClean"),idbGet("bgImg"),idbGet("bgOp")]).then(function(v){
+    BR.logo=v[0]||null;BR.head=v[1]||null;BR.on=v[2]!==false;BR.bg=v[4]||null;if(typeof v[5]==="number")BR.bgOp=v[5];renderBrand();
     if(BR.logo&&!v[3])cleanLogo(BR.logo,function(c){BR.logo=c;saveBrand("logo",c);saveBrand("logoClean",true);renderBrand()});
   }).catch(function(){renderBrand()});
 }
@@ -1406,6 +1421,11 @@ $("logoFile").onchange=function(){var f=this.files[0];this.value="";if(!f)return
   shrinkImg(f,160,160,"image/png",function(d){cleanLogo(d,function(c){BR.logo=c;saveBrand("logo",c);saveBrand("logoClean",true);renderBrand();toast("School logo saved")})})};
 $("headFile").onchange=function(){var f=this.files[0];this.value="";if(!f)return;
   shrinkImg(f,1100,300,"image/jpeg",function(d){BR.head=d;BR.on=true;saveBrand("head",d);saveBrand("headOn",true);renderBrand();toast("Heading image saved")})};
+$("bgFile").onchange=function(){var f=this.files[0];this.value="";if(!f)return;
+  shrinkImg(f,1600,1600,"image/jpeg",function(d){BR.bg=d;saveBrand("bgImg",d);renderBrand();toast("Background image saved")})};
+function setBgOp(v){BR.bgOp=Math.max(5,Math.min(100,+v||40));$("bgImg").style.opacity=BR.bgOp/100;$("bgOpV").textContent=BR.bgOp+"%"}
+function saveBgOp(){if(DB)idbSet("bgOp",BR.bgOp).catch(function(){})}
+function delBg(){BR.bg=null;saveBrand("bgImg",null);renderBrand();toast("Background image removed")}
 function delBrand(k){BR[k]=null;saveBrand(k,null);if(k==="logo")saveBrand("logoClean",null);renderBrand();toast("Image removed")}
 function setHeadOn(v){BR.on=!!v;if(DB)idbSet("headOn",BR.on).catch(function(){});renderBrand()}
 function syncSticky(){
