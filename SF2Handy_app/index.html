@@ -255,6 +255,15 @@ html:root .scrim{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
 .gskip input{width:16px;height:16px;padding:0;box-shadow:none;accent-color:#35e0ff}
 .sbar,.hind{display:none}
 
+/* Plain Red & White background */
+html:root[data-bg="plain"]{--bg:#fff1f2;--card:#ffffff;--text:#2b0a10;--muted:#6b2f38;--line:#eab5bb;--field:#fff4f5;--teal:#a30f27;--glow:#d7263d;--blue:#d7263d;--violet:#8f1022;--green:#16803f;--red:#c8102e;--peach:#8a5a3f;--peachtxt:#fff1e6;color-scheme:light}
+html:root[data-bg="plain"] body{background:linear-gradient(180deg,#f0505f 0%,#f7959f 32%,#fde0e3 62%,#ffffff 90%) fixed,#fff;background-attachment:fixed}
+html:root[data-bg="plain"] h1 span{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#4a0010;filter:none}
+html:root[data-bg="plain"] .dbtns .btn.sv,html:root[data-bg="plain"] .gbtn{color:#fff}
+html:root[data-bg="plain"] .card,html:root[data-bg="plain"] .rbox,html:root[data-bg="plain"] .sum div,html:root[data-bg="plain"] .chip{background:color-mix(in srgb,#fff 92%,transparent);box-shadow:0 8px 22px -12px rgba(120,10,30,.45)}
+html:root[data-bg="plain"] #barTitle,html:root[data-bg="plain"] h2{text-shadow:none}
+.clrwrap{margin-top:14px;margin-bottom:22px}
+#roster .clrwrap{margin-top:14px;margin-bottom:22px}
 /* Phone frame on larger screens */
 @media (min-width:480px) and (not (display-mode:standalone)){
   :root{--sb:44px}
@@ -310,7 +319,7 @@ html:root .scrim{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
   <div class="setbox" id="setBox" hidden>
   <div class="sidelabel">Appearance</div>
   <div style="padding:2px 12px 6px"><select id="bgSel" onchange="setBg(this.value,true)" aria-label="Background color">
-    <option value="nova">Neon Nova (Futuristic)</option><option value="pearl">Pearl Slate</option><option value="ivory">Champagne Ivory</option><option value="navy">Midnight Navy</option><option value="emerald">Emerald Executive</option><option value="burgundy">Royal Burgundy</option></select></div>
+    <option value="nova">Neon Nova (Futuristic)</option><option value="pearl">Pearl Slate</option><option value="ivory">Champagne Ivory</option><option value="navy">Midnight Navy</option><option value="emerald">Emerald Executive</option><option value="burgundy">Royal Burgundy</option><option value="plain">Plain Red &amp; White</option></select></div>
   <div class="sep"></div>
   <div class="sidelabel">School branding</div>
   <div class="brow"><div class="bth"><img id="sbLogo" alt="" hidden><span id="sbLogoE">Logo</span></div>
@@ -377,7 +386,7 @@ html:root .scrim{-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
     <div class="center"><button class="btn" onclick="addLearner()"><i data-i="userplus"></i>Add learner</button></div>
     <div id="fList" style="margin-top:10px"></div>
     <div class="hint" id="lCount"></div>
-    <div class="center"><button class="btn alt" onclick="clearAll()"><i data-i="trash"></i>Clear all learners</button></div>
+    <div class="center clrwrap"><button class="btn alt" onclick="clearAll()"><i data-i="trash"></i>Clear all learners</button></div>
     <div id="lList"></div>
   </div>
 
@@ -476,7 +485,7 @@ function migrate(){
   }catch(e){}
 }
 function setBg(v,save){
-  if(["nova","pearl","ivory","navy","emerald","burgundy"].indexOf(v)<0)v="nova";
+  if(["nova","pearl","ivory","navy","emerald","burgundy","plain"].indexOf(v)<0)v="nova";
   document.documentElement.setAttribute("data-bg",v);$("bgSel").value=v;
   if(save&&DB)idbSet("theme2",v).catch(function(){toast("Could not save the background")});
 }
@@ -996,7 +1005,7 @@ function backup(){
   F.forEach(function(k){S.info[k]=$(k).value});
   var st=Object.assign({},S);
   if(S.pdf&&!S.pdf.data&&PDFMEM)st.pdf={name:S.pdf.name,data:PDFMEM};
-  var data=JSON.stringify({app:"hsf2",v:1,saved:new Date().toISOString(),state:st});
+  var data=JSON.stringify({app:"hsf2",v:2,saved:new Date().toISOString(),state:st,theme:document.documentElement.getAttribute("data-bg")||"nova",brand:{logo:BR.logo||null,head:BR.head||null,headOn:BR.on!==false}});
   var fn="HandySF2-backup-"+new Date().toISOString().slice(0,10)+".json";
   if(window.claude&&claude.use){
     claude.use("downloads").then(function(dl){
@@ -1016,6 +1025,14 @@ $("rFile").onchange=function(){
       PDFMEM=S.pdf&&S.pdf.data?S.pdf.data:null;
       persist();savePdf();fillInfo();migrateRem();fillEnr();renderDays();renderLearners();
       if(S.pdf)renderPdf();else{$("pdfInfo").textContent="No PDF uploaded.";$("pdfOpen").innerHTML=""}
+      if(o.theme)setBg(o.theme,true);
+      var b=o.brand;
+      if(b&&typeof b==="object"){
+        if(typeof b.logo==="string"&&b.logo.indexOf("data:image")===0){BR.logo=b.logo;saveBrand("logo",b.logo);saveBrand("logoClean",true)}
+        if(typeof b.head==="string"&&b.head.indexOf("data:image")===0){BR.head=b.head;saveBrand("head",b.head)}
+        if(typeof b.headOn==="boolean"){BR.on=b.headOn;if(DB)idbSet("headOn",BR.on).catch(function(){})}
+        renderBrand();
+      }
       toast("Backup restored");
     }catch(e){toast("That is not a valid backup file")}
   };
